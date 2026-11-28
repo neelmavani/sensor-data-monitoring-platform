@@ -25,6 +25,8 @@ class SensorReadingResponse(SensorReading):
 
     id: int
 
-    timestamp: datetime = Field(
-        default_factory=lambda: datetime.now(timezone.utc)
-    )
+    timestamp: datetime
+
+    model_config = {
+        "from_attributes": True
+    }

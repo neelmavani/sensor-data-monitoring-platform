@@ -1,4 +1,8 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Depends
+from sqlalchemy.orm import Session
+
+from app.database import get_db
+from app.models import SensorReadingDB
 from app.schemas import SensorReading, SensorReadingResponse
 
 app = FastAPI(
@@ -22,12 +26,35 @@ def health_check():
     }
 
 
-@app.post("/sensors/readings", response_model=SensorReadingResponse)
-def create_sensor_reading(reading: SensorReading):
-
-    response = SensorReadingResponse(
-        id=1,
-        **reading.model_dump()
+@app.post(
+    "/sensors/readings",
+    response_model=SensorReadingResponse,
+    status_code=201
+)
+def create_sensor_reading(
+    reading: SensorReading,
+    db: Session = Depends(get_db)
+):
+    db_reading = SensorReadingDB(
+        sensor_id=reading.sensor_id,
+        temperature=reading.temperature,
+        humidity=reading.humidity
     )
 
-    return response
+    db.add(db_reading)
+    db.commit()
+    db.refresh(db_reading)
+
+    return db_reading
+
+
+@app.get(
+    "/sensors/readings",
+    response_model=list[SensorReadingResponse]
+)
+def get_sensor_readings(db: Session = Depends(get_db)):
+    return (
+        db.query(SensorReadingDB)
+        .order_by(SensorReadingDB.timestamp.desc())
+        .all()
+    )

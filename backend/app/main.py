@@ -1,4 +1,5 @@
 from fastapi import FastAPI
+from app.schemas import SensorReading, SensorReadingResponse
 
 app = FastAPI(
     title="Sensor Data Monitoring Platform",
@@ -19,3 +20,14 @@ def health_check():
     return {
         "status": "healthy"
     }
+
+
+@app.post("/sensors/readings", response_model=SensorReadingResponse)
+def create_sensor_reading(reading: SensorReading):
+
+    response = SensorReadingResponse(
+        id=1,
+        **reading.model_dump()
+    )
+
+    return response

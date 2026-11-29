@@ -124,3 +124,35 @@ docker compose down
 ```
 
 The PostgreSQL data is stored in a persistent Docker volume.
+
+
+## Continuous Integration (CI)
+
+This project uses GitHub Actions to automatically run backend tests.
+
+### Workflow triggers
+
+- Every push to the repository.
+- Every pull request.
+
+### CI pipeline
+
+1. Checks out the repository.
+2. Sets up Python 3.12.
+3. Installs backend dependencies.
+4. Runs the pytest test suite.
+
+### Testing
+
+Run the tests locally:
+
+```bash
+cd backend
+../.venv/bin/python -m pytest -v
+```
+
+The CI pipeline uses an isolated SQLite test database, so a separate PostgreSQL service is not required for the automated test suite.
+
+Workflow configuration:
+
+`.github/workflows/tests.yml`

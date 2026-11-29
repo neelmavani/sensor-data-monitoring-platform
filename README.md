@@ -156,3 +156,94 @@ The CI pipeline uses an isolated SQLite test database, so a separate PostgreSQL 
 Workflow configuration:
 
 `.github/workflows/tests.yml`
+
+
+## Frontend Dashboard
+
+The project includes a React and TypeScript dashboard built with Vite.
+
+### Dashboard Features
+
+- Overview of registered sensors
+- Sensor selection and historical readings
+- Temperature and humidity trend charts
+- Recent sensor alerts and severity indicators
+- Automatic data refresh every 5 seconds
+- Responsive desktop, tablet and mobile layout
+
+### Frontend Technologies
+
+- React
+- TypeScript
+- Vite
+- Recharts
+- Axios
+- Lucide React
+
+### Running the Frontend Locally
+
+Navigate to the frontend directory:
+
+```bash
+cd frontend
+```
+
+Install dependencies:
+
+```bash
+npm install
+```
+
+Start the development server:
+
+```bash
+npm run dev
+```
+
+Open the dashboard:
+
+http://localhost:5173/
+
+The FastAPI backend must also be running at:
+
+http://localhost:8000/
+
+## Running the Complete Platform with Docker
+
+From the project root:
+
+```bash
+docker compose up --build -d
+```
+
+This starts the PostgreSQL database, FastAPI backend and sensor simulator.
+
+The API documentation is available at:
+
+http://localhost:8000/docs
+
+To stop the services:
+
+```bash
+docker compose down
+```
+
+## Running Tests
+
+From the backend directory:
+
+```bash
+../.venv/bin/python -m pytest -v
+```
+
+## Building the Frontend
+
+From the frontend directory:
+
+```bash
+npm run build
+```
+
+## Continuous Integration
+
+GitHub Actions automatically runs the backend test suite on pushes and pull requests.

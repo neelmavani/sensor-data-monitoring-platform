@@ -88,3 +88,39 @@ Whenever a sensor reading is submitted, the platform:
 3. Evaluates temperature and humidity thresholds.
 4. Creates database records for any triggered alerts.
 5. Returns the saved sensor reading.
+
+
+## Running with Docker
+
+The application can be launched using Docker Compose.
+
+### Prerequisites
+- Docker Desktop
+- Docker Compose
+
+### Start all services
+
+```bash
+docker compose up -d --build
+```
+
+### Services
+
+- PostgreSQL database: port 5432
+- FastAPI backend: http://localhost:8000
+- Swagger documentation: http://localhost:8000/docs
+- Sensor simulator: runs automatically in the background
+
+### View logs
+
+```bash
+docker compose logs -f
+```
+
+### Stop services
+
+```bash
+docker compose down
+```
+
+The PostgreSQL data is stored in a persistent Docker volume.

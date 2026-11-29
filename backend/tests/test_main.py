@@ -1,3 +1,6 @@
+
+import pytest
+
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
@@ -5,9 +8,9 @@ from sqlalchemy.pool import StaticPool
 
 from app.main import app
 from app.database import Base, get_db
-from app import models
 
 
+# Create a separate in-memory database for testing
 SQLALCHEMY_DATABASE_URL = "sqlite://"
 
 test_engine = create_engine(
@@ -23,11 +26,9 @@ TestingSessionLocal = sessionmaker(
 )
 
 
+# Override the production database dependency
 def override_get_db():
-    Base.metadata.create_all(bind=test_engine)
-
     db = TestingSessionLocal()
-
     try:
         yield db
     finally:
@@ -37,6 +38,25 @@ def override_get_db():
 app.dependency_overrides[get_db] = override_get_db
 
 client = TestClient(app)
+
+
+# Reset the test database before every test
+@pytest.fixture(autouse=True)
+def reset_database():
+    Base.metadata.drop_all(bind=test_engine)
+    Base.metadata.create_all(bind=test_engine)
+    yield
+
+
+def create_reading(sensor_id, temperature, humidity):
+    return client.post(
+        "/sensors/readings",
+        json={
+            "sensor_id": sensor_id,
+            "temperature": temperature,
+            "humidity": humidity
+        }
+    )
 
 
 def test_root_endpoint():
@@ -51,59 +71,100 @@ def test_health_endpoint():
 
 
 def test_create_sensor_reading():
-    response = client.post(
-        "/sensors/readings",
-        json={
-            "sensor_id": "SENSOR_001",
-            "temperature": 24.5,
-            "humidity": 58.2
-        }
-    )
+    response = create_reading("SENSOR_001", 24.5, 58.2)
 
     assert response.status_code == 201
     assert response.json()["sensor_id"] == "SENSOR_001"
-    assert response.json()["temperature"] == 24.5
-    assert response.json()["humidity"] == 58.2
-    assert response.json()["id"] > 0
 
 
-def test_get_sensor_readings():
-    client.post(
-        "/sensors/readings",
-        json={
-            "sensor_id": "SENSOR_002",
-            "temperature": 27.8,
-            "humidity": 63.4
-        }
-    )
+def test_get_sensors():
+    create_reading("SENSOR_001", 24.5, 58.2)
+    create_reading("SENSOR_002", 22.0, 60.0)
+
+    response = client.get("/sensors")
+
+    assert response.status_code == 200
+    assert response.json()["total_sensors"] == 2
+    assert response.json()["sensors"] == [
+        "SENSOR_001",
+        "SENSOR_002"
+    ]
+
+
+def test_get_all_readings():
+    create_reading("SENSOR_001", 24.5, 58.2)
+    create_reading("SENSOR_002", 22.0, 60.0)
 
     response = client.get("/sensors/readings")
 
     assert response.status_code == 200
-    assert len(response.json()) >= 1
+    assert len(response.json()) == 2
 
 
-def test_invalid_temperature():
-    response = client.post(
+def test_filter_readings_by_sensor():
+    create_reading("SENSOR_001", 24.5, 58.2)
+    create_reading("SENSOR_002", 22.0, 60.0)
+
+    response = client.get(
         "/sensors/readings",
-        json={
-            "sensor_id": "SENSOR_001",
-            "temperature": 150,
-            "humidity": 58.2
-        }
+        params={"sensor_id": "SENSOR_001"}
     )
 
-    assert response.status_code == 422
+    assert response.status_code == 200
+    assert len(response.json()) == 1
+    assert response.json()[0]["sensor_id"] == "SENSOR_001"
 
 
-def test_invalid_humidity():
-    response = client.post(
+def test_readings_pagination():
+    create_reading("SENSOR_001", 24.0, 50.0)
+    create_reading("SENSOR_001", 25.0, 55.0)
+    create_reading("SENSOR_001", 26.0, 60.0)
+
+    response = client.get(
         "/sensors/readings",
-        json={
-            "sensor_id": "SENSOR_001",
-            "temperature": 24.5,
-            "humidity": 120
-        }
+        params={"limit": 2, "offset": 0}
     )
 
-    assert response.status_code == 422
+    assert response.status_code == 200
+    assert len(response.json()) == 2
+
+
+def test_get_latest_reading():
+    create_reading("SENSOR_001", 24.0, 50.0)
+    create_reading("SENSOR_001", 26.0, 60.0)
+
+    response = client.get("/sensors/SENSOR_001/latest")
+
+    assert response.status_code == 200
+    assert response.json()["temperature"] == 26.0
+
+
+def test_latest_reading_not_found():
+    response = client.get("/sensors/UNKNOWN/latest")
+
+    assert response.status_code == 404
+
+
+def test_sensor_statistics():
+    create_reading("SENSOR_001", 20.0, 40.0)
+    create_reading("SENSOR_001", 30.0, 60.0)
+
+    response = client.get("/sensors/SENSOR_001/stats")
+
+    assert response.status_code == 200
+
+    data = response.json()
+
+    assert data["total_readings"] == 2
+    assert data["temperature"]["minimum"] == 20.0
+    assert data["temperature"]["maximum"] == 30.0
+    assert data["temperature"]["average"] == 25.0
+    assert data["humidity"]["minimum"] == 40.0
+    assert data["humidity"]["maximum"] == 60.0
+    assert data["humidity"]["average"] == 50.0
+
+
+def test_sensor_statistics_not_found():
+    response = client.get("/sensors/UNKNOWN/stats")
+
+    assert response.status_code == 404

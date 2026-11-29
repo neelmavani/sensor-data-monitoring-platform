@@ -292,6 +292,3 @@ def test_filter_alerts_by_status():
         assert alert["status"] == "RESOLVED"
 
 
-
-def test_ci_failure_demo():
-    assert 1 == 2

@@ -168,3 +168,125 @@ def test_sensor_statistics_not_found():
     response = client.get("/sensors/UNKNOWN/stats")
 
     assert response.status_code == 404
+
+def test_high_temperature_creates_alert():
+    response = create_reading(
+        "SENSOR_ALERT_001",
+        46,
+        50
+    )
+
+    assert response.status_code == 201
+
+    alerts = client.get("/alerts").json()
+
+    matching_alerts = [
+        alert for alert in alerts
+        if alert["sensor_id"] == "SENSOR_ALERT_001"
+    ]
+
+    assert len(matching_alerts) == 1
+    assert matching_alerts[0]["alert_type"] == "TEMPERATURE"
+    assert matching_alerts[0]["severity"] == "HIGH"
+    assert matching_alerts[0]["status"] == "ACTIVE"
+
+
+def test_high_humidity_creates_alert():
+    response = create_reading(
+        "SENSOR_ALERT_002",
+        25,
+        97
+    )
+
+    assert response.status_code == 201
+
+    alerts = client.get("/alerts").json()
+
+    matching_alerts = [
+        alert for alert in alerts
+        if alert["sensor_id"] == "SENSOR_ALERT_002"
+    ]
+
+    assert len(matching_alerts) == 1
+    assert matching_alerts[0]["alert_type"] == "HUMIDITY"
+    assert matching_alerts[0]["severity"] == "HIGH"
+
+
+def test_normal_reading_creates_no_alert():
+    response = create_reading(
+        "SENSOR_NORMAL_001",
+        25,
+        50
+    )
+
+    assert response.status_code == 201
+
+    alerts = client.get("/alerts").json()
+
+    assert alerts == []
+
+
+def test_get_alert_by_id():
+    create_reading("SENSOR_ALERT_003", 46, 50)
+
+    alerts = client.get("/alerts").json()
+    alert_id = alerts[0]["id"]
+
+    response = client.get(f"/alerts/{alert_id}")
+
+    assert response.status_code == 200
+    assert response.json()["severity"] == "HIGH"
+
+
+def test_get_nonexistent_alert():
+    response = client.get("/alerts/9999")
+
+    assert response.status_code == 404
+
+
+def test_resolve_alert():
+    create_reading("SENSOR_ALERT_004", 46, 50)
+
+    alerts = client.get("/alerts").json()
+    alert_id = alerts[0]["id"]
+
+    response = client.patch(
+        f"/alerts/{alert_id}/resolve"
+    )
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "RESOLVED"
+
+    updated_alert = client.get(
+        f"/alerts/{alert_id}"
+    )
+
+    assert updated_alert.json()["status"] == "RESOLVED"
+
+
+def test_filter_alerts_by_severity():
+    create_reading("SENSOR_ALERT_005", 46, 50)
+    create_reading("SENSOR_ALERT_006", 41, 50)
+
+    response = client.get("/alerts?severity=HIGH")
+
+    assert response.status_code == 200
+
+    for alert in response.json():
+        assert alert["severity"] == "HIGH"
+
+
+def test_filter_alerts_by_status():
+    create_reading("SENSOR_ALERT_007", 46, 50)
+
+    alerts = client.get("/alerts").json()
+    alert_id = alerts[0]["id"]
+
+    client.patch(f"/alerts/{alert_id}/resolve")
+
+    response = client.get("/alerts?status=RESOLVED")
+
+    assert response.status_code == 200
+
+    for alert in response.json():
+        assert alert["status"] == "RESOLVED"

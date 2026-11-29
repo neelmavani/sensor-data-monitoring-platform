@@ -30,3 +30,13 @@ class SensorReadingResponse(SensorReading):
     model_config = {
         "from_attributes": True
     }
+
+class SensorAlertResponse(BaseModel):
+    id: int
+    reading_id: int
+    sensor_id: str
+    alert_type: str
+    severity: str
+    message: str
+    status: str
+    created_at: datetime

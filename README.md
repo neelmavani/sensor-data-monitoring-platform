@@ -44,3 +44,47 @@ Run the automated test suite from the backend directory:
 ```
 
 The test suite uses an isolated in-memory SQLite database to avoid modifying the development PostgreSQL database.
+
+
+## Alert Monitoring
+
+The platform automatically evaluates incoming sensor readings against configurable temperature and humidity thresholds.
+
+### Alert severity levels
+
+- **LOW** – Reading is outside the normal operating range.
+- **MEDIUM** – Reading exceeds the medium threshold.
+- **HIGH** – Reading exceeds the high threshold.
+
+Thresholds are currently illustrative and can be customised in `backend/app/alert_rules.py`.
+
+### Alert API endpoints
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/alerts` | Retrieve alerts |
+| GET | `/alerts/{alert_id}` | Retrieve a specific alert |
+| PATCH | `/alerts/{alert_id}/resolve` | Resolve an alert |
+
+### Alert filtering
+
+The alerts endpoint supports filtering by:
+
+- `sensor_id`
+- `severity`
+- `status`
+- `limit` and `offset` for pagination
+
+Example:
+
+`GET /alerts?severity=HIGH&status=ACTIVE`
+
+### Automatic alert generation
+
+Whenever a sensor reading is submitted, the platform:
+
+1. Validates the incoming reading.
+2. Stores the reading in PostgreSQL.
+3. Evaluates temperature and humidity thresholds.
+4. Creates database records for any triggered alerts.
+5. Returns the saved sensor reading.

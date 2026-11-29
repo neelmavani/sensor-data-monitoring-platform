@@ -245,9 +245,14 @@ npm run build
 ```
 
 
+
 ## Dashboard Screenshots
 
-### Dashboard Overview & Sensor Readings and Monitoring
+### Dashboard Overview
 
-!(screenshots/1.png)
-!(screenshots/2.png)
+![Dashboard Overview](screenshots/1.png)
+
+### Sensor Readings and Monitoring
+
+![Sensor Readings and Monitoring](screenshots/2.png)
+

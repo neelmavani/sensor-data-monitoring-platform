@@ -244,6 +244,8 @@ From the frontend directory:
 npm run build
 ```
 
-## Continuous Integration
+## Dashboard Screenshots
 
-GitHub Actions automatically runs the backend test suite on pushes and pull requests.
+### Dashboard Overview & Sensor Readings and Monitoring
+
+!(1.png)(2.png)
